@@ -40,7 +40,7 @@ function createDefaultSession() {
     participants: [
       {
         id: makeId(),
-        name: 'Іван',
+        name: 'Сусід 1',
         inputMode: 'meter',
         kwh: '0.6',
         watts: '300',
@@ -49,31 +49,7 @@ function createDefaultSession() {
         toPct: '100',
         startMin: 0,
         endMin: 120,
-      },
-      {
-        id: makeId(),
-        name: 'Олена',
-        inputMode: 'meter',
-        kwh: '1.2',
-        watts: '600',
-        capacityWh: '1024',
-        fromPct: '0',
-        toPct: '100',
-        startMin: 0,
-        endMin: 120,
-      },
-      {
-        id: makeId(),
-        name: 'Петро',
-        inputMode: 'meter',
-        kwh: '2.0',
-        watts: '1000',
-        capacityWh: '2048',
-        fromPct: '20',
-        toPct: '100',
-        startMin: 0,
-        endMin: 120,
-      },
+      }
     ],
   };
 }
