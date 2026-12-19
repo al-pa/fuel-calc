@@ -1,0 +1,62 @@
+name: CI & Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run syntax, JSON checks, and unit tests
+        run: npm run ci
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Assemble static site with versioned Service Worker cache
+        run: |
+          mkdir -p dist
+          cp index.html styles.css app.js config.json history.json manifest.webmanifest icon.svg sw.js dist/
+          cp -r src icons dist/
+          CONFIG_VER=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; console.log(JSON.parse(readFileSync('config.json','utf8')).version);")
+          SHORT_SHA="${GITHUB_SHA::7}"
+          sed -i "s/const CACHE_NAME = '.*';/const CACHE_NAME = 'fuel-calc-${CONFIG_VER}-${SHORT_SHA}';/" dist/sw.js
+          echo "Stamped SW cache: fuel-calc-${CONFIG_VER}-${SHORT_SHA}"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

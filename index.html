@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="Калькулятор розподілу витрат на спільний генератор BISON BS6250iE для зарядки станцій">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Генератор">
+  <title>Калькулятор генератора — BISON BS6250iE</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">⚡</div>
+        <div>
+          <h1>Калькулятор генератора</h1>
+          <p class="subtitle" id="generatorSubtitle">BISON BS6250iE · 5.0 кВт ном. (5.5 макс.)</p>
+        </div>
+      </div>
+      <button id="themeToggle" class="icon-btn" type="button" title="Змінити тему" aria-label="Змінити тему">🌙</button>
+    </header>
+
+    <section class="tariff-strip" aria-label="Поточні тарифи">
+      <button type="button" class="tariff-chip" data-goto-tab="tariff">
+        <span class="chip-label">Холостий хід + ТО (<strong>a</strong>)</span>
+        <span class="chip-value" id="stripRateA">— грн/год</span>
+      </button>
+      <button type="button" class="tariff-chip" data-goto-tab="tariff">
+        <span class="chip-label">Навантаження (<strong>b</strong>)</span>
+        <span class="chip-value" id="stripRateB">— грн/кВт·год</span>
+      </button>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="Розділи">
+      <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="session">Сесія</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="tariff">Тариф</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="history">
+        Історія <span class="badge" id="historyCount">0</span>
+      </button>
+    </nav>
+
+    <div id="updateBanner" class="update-banner hidden" role="alert">
+      <span>Доступна нова версія калькулятора.</span>
+      <button type="button" id="reloadAppBtn" class="btn btn-primary btn-sm">Оновити</button>
+    </div>
+
+    <div id="sharedBanner" class="shared-banner hidden">
+      <span>Відкрито розрахунок із посилання.</span>
+      <button type="button" id="dismissSharedBtn" class="text-btn">Ок</button>
+    </div>
+
+    <main>
+      <!-- TAB: SESSION -->
+      <section id="tab-session" class="tab-panel active" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Параметри сесії</h2>
+            <span class="muted small" id="modeHint">Усі разом · ECO</span>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Дата</span>
+              <input type="date" id="sessionDate">
+            </label>
+            <label class="field">
+              <span>Нотатка (необов’язково)</span>
+              <input type="text" id="sessionNote" placeholder="напр. Вечірня зарядка">
+            </label>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <span>Тривалість роботи генератора</span>
+              <span class="mono muted small" id="durationTotalLabel">2 год</span>
+            </div>
+            <div class="duration-row">
+              <label class="field">
+                <span>Години</span>
+                <input type="text" id="sessionHours" inputmode="numeric" autocomplete="off">
+              </label>
+              <label class="field">
+                <span>Хвилини</span>
+                <input type="text" id="sessionMinutes" inputmode="numeric" autocomplete="off">
+              </label>
+            </div>
+            <div class="chip-row" aria-label="Швидкий вибір тривалості">
+              <button type="button" class="pill-btn" data-duration="60">1 год</button>
+              <button type="button" class="pill-btn" data-duration="90">1.5 год</button>
+              <button type="button" class="pill-btn" data-duration="120">2 год</button>
+              <button type="button" class="pill-btn" data-duration="180">3 год</button>
+              <button type="button" class="pill-btn" data-duration="240">4 год</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label-text">Режим генератора</span>
+            <div class="segmented" role="group" aria-label="Режим генератора">
+              <button type="button" class="seg-btn active" data-eco-mode="eco">ECO (зарядки)</button>
+              <button type="button" class="seg-btn" data-eco-mode="normal">Звичайний (обкатка)</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label-text">Підключення учасників</span>
+            <div class="segmented" role="group" aria-label="Режим підключення">
+              <button type="button" class="seg-btn active" data-time-mode="same">Усі разом</button>
+              <button type="button" class="seg-btn" data-time-mode="intervals">Різний час</button>
+            </div>
+          </div>
+          <p class="help-text" id="timeModeHelp">
+            Усі підключені протягом усієї сесії. Холостий хід + ТО ділиться порівну:
+            <code>a × год ÷ к-сть людей</code>.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Навантаження генератора</h2>
+            <span class="load-value mono" id="loadValueLabel">0.00 кВт</span>
+          </div>
+          <div class="load-bar-wrap" aria-hidden="true">
+            <div class="load-bar" id="loadBar"></div>
+            <div class="load-marker" style="left: 90.9%" title="Номінал 5.0 кВт"></div>
+          </div>
+          <div class="load-scale">
+            <span>0</span>
+            <span>2.5 кВт (50%)</span>
+            <span>5.0 ном.</span>
+            <span>5.5</span>
+          </div>
+          <p class="load-advice" id="loadAdvice"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Учасники і станції</h2>
+            <span class="muted small" id="participantsCountLabel">0 учасн.</span>
+          </div>
+
+          <div id="participantsList" class="participants-list"></div>
+
+          <div class="add-controls">
+            <button type="button" id="addParticipantBtn" class="btn btn-secondary">
+              + Додати учасника
+            </button>
+            <div class="preset-row">
+              <span class="small muted">Пресет:</span>
+              <button type="button" class="pill-btn" data-preset-wh="512" data-preset-w="300">500 Вт·год</button>
+              <button type="button" class="pill-btn" data-preset-wh="1024" data-preset-w="600">1 кВт·год</button>
+              <button type="button" class="pill-btn" data-preset-wh="2048" data-preset-w="1000">2 кВт·год</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card summary-card">
+          <div class="summary-top">
+            <div>
+              <span class="muted small">Разом за сесію</span>
+              <div class="summary-total mono" id="summaryTotal">0.0 грн</div>
+            </div>
+            <div class="summary-rate">
+              <span class="muted small">Середня ціна</span>
+              <div class="mono strong" id="summaryPerKwh">— грн/кВт·год</div>
+            </div>
+          </div>
+
+          <div class="summary-grid">
+            <div class="stat">
+              <span class="stat-label">Пальне</span>
+              <span class="stat-val mono" id="summaryFuel">0.00 л · 0 грн</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Фонд ТО</span>
+              <span class="stat-val mono" id="summaryMaint">0.0 грн</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Спожито разом</span>
+              <span class="stat-val mono" id="summaryKwh">0.00 кВт·год</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Залишалось вільним</span>
+              <span class="stat-val mono" id="summaryUnused">0 хв</span>
+            </div>
+          </div>
+
+          <div id="participantsWarning" class="warning-box hidden"></div>
+
+          <details class="explain-box">
+            <summary>Як це пораховано</summary>
+            <div id="explainBody" class="explain-body"></div>
+          </details>
+
+          <div class="action-row">
+            <button type="button" id="copyReportBtn" class="btn btn-primary">
+              Скопіювати для чату
+            </button>
+            <button type="button" id="shareLinkBtn" class="btn btn-secondary">
+              Поділитися посиланням
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: READ-ONLY TARIFF INFO -->
+      <section id="tab-tariff" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Актуальні тарифи</h2>
+            <span class="muted small" id="configMetaLabel">v1.0.0</span>
+          </div>
+
+          <div class="rate-display-grid">
+            <div class="rate-box">
+              <span class="rate-box-label">a (ECO) — двигун + ТО</span>
+              <span class="rate-box-val mono" id="roRateAEco">—</span>
+              <span class="rate-box-sub" id="roRateAEcoSub">грн/год</span>
+            </div>
+            <div class="rate-box">
+              <span class="rate-box-label">a (Звичайний) — двигун + ТО</span>
+              <span class="rate-box-val mono" id="roRateANorm">—</span>
+              <span class="rate-box-sub" id="roRateANormSub">грн/год</span>
+            </div>
+          </div>
+
+          <div class="rate-box" style="margin-top: 10px;">
+            <span class="rate-box-label">b — вартість 1 кВт·год навантаження (без холостого ходу)</span>
+            <span class="rate-box-val mono" id="roRateB">—</span>
+            <span class="rate-box-sub" id="roRateBSub">грн/кВт·год</span>
+          </div>
+
+          <p class="formula-note">
+            <code>Сума = (a × години ÷ к-сть людей) + (b × кВт·год)</code>
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>З чого складається тариф</h2>
+          </div>
+          <div class="kv-list" id="tariffBreakdownList"></div>
+          <div class="callout-info" id="correctionNote">
+            Тарифи та коефіцієнти оновлює адміністратор у спільній конфігурації.
+            Якщо змінилась ціна бензину або є нові заміри після обкатки — напишіть у нашу Telegram-групу.
+          </div>
+          <a id="telegramGroupLink" class="btn btn-secondary btn-block hidden" target="_blank" rel="noopener noreferrer">
+            Відкрити Telegram-групу
+          </a>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Пам’ятка по генератору</h2>
+          </div>
+          <ul class="info-list" id="generatorMemoList"></ul>
+        </div>
+      </section>
+
+      <!-- TAB: READ-ONLY SHARED HISTORY -->
+      <section id="tab-history" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Спільна історія</h2>
+            <span class="muted small" id="historySourceLabel">тільки перегляд</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span class="kpi-val mono" id="histSessions">0</span>
+              <span class="kpi-label">Сесій</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-val mono" id="histLiters">0.0 л</span>
+              <span class="kpi-label">Спалено</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-val mono" id="histKwh">0.0</span>
+              <span class="kpi-label">кВт·год</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-val mono accent" id="histMaint">0 грн</span>
+              <span class="kpi-label">Фонд ТО</span>
+            </div>
+          </div>
+          <a id="openSheetBtn" class="btn btn-secondary btn-block hidden" style="margin-top: 12px;" target="_blank" rel="noopener noreferrer">
+            Відкрити Google Таблицю
+          </a>
+        </div>
+
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer" id="appFooter">
+      Працює офлайн · Тарифи й історія читаються зі спільного джерела
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

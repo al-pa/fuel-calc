@@ -1,0 +1,32 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-19",
+  "generator": {
+    "name": "BISON BS6250iE",
+    "ratedKw": 5.0,
+    "maxKw": 5.5,
+    "tankLiters": 11,
+    "oilType": "SAE 10W-30 / 10W-40 4T",
+    "oilVolumeLiters": 0.7,
+    "sparkPlug": "F6RTC / F7RTC",
+    "breakInHours": "5–10",
+    "oilChangeIntervalHours": "25–50"
+  },
+  "tariff": {
+    "currency": "грн",
+    "fuelLabel": "А-95",
+    "fuelPrice": 77,
+    "maintPerHour": 8,
+    "maintNote": "1 л оливи на 50 год + запас на свічки та інфляцію",
+    "idleLphEco": 0.60,
+    "idleLphNormal": 0.91,
+    "loadLpk": 0.37,
+    "efficiency": 85,
+    "isEstimated": true
+  },
+  "links": {
+    "telegramGroup": "",
+    "historySheetView": "",
+    "historyCsvUrl": ""
+  }
+}
